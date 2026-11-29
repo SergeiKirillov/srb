@@ -23,6 +23,10 @@ class _LogPageState extends State<LogPage> {
   //Направление сортировки 
   bool sortAscending = false;
 
+  //Выбранные фильтры
+  String? selectedLevel;
+  String? selectedCategory;
+
 
   @override
   void initState() {
@@ -68,7 +72,26 @@ class _LogPageState extends State<LogPage> {
       
       });
     });
+
+    
   }
+
+  //Применяет выбранные фильтры
+  Future<void> filterLogs() async {
+    final result = await _logService.getLogs(
+      level: selectedLevel,
+      category: selectedCategory, 
+    );
+
+    if(!mounted) return;
+
+    setState(() {
+      logs = result;
+    });
+
+      sortLogs(sortColumnIndex, sortAscending);
+  }
+
 
   @override
   Widget build(BuildContext context){
@@ -76,47 +99,104 @@ class _LogPageState extends State<LogPage> {
       appBar: AppBar(
         title: const Text('Журнал событий'),
       ),
-      body: isLoading
-        ? const Center(child:CircularProgressIndicator())
-        : logs.isEmpty
-          ? const Center(child: Text('Журнал пуст'))
-          : SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SingleChildScrollView(
-                child: DataTable(
-                  sortColumnIndex: sortColumnIndex,
-                  sortAscending: sortAscending,
-                  columns: [
-                    DataColumn(
-                      label: const Text('Дата и время'),
-                      onSort: sortLogs,
-                    ),
-                    DataColumn(
-                      label: const Text('Уровень'),
-                      onSort: sortLogs,
-                    ),
-                    DataColumn(
-                      label: const Text('Категория'),
-                      onSort: sortLogs,
-                    ),
-                    DataColumn(
-                      label: const Text('Сообщение'),
-                      onSort: sortLogs,
-                    ),
-                  ], 
-                  rows: logs.map((log) {
-                    return DataRow(
-                      cells: [
-                        DataCell(Text(log.date.toString())),
-                        DataCell(Text(log.level)),
-                        DataCell(Text(log.category)),
-                        DataCell(Text(log.message)),
-                      ],
-                    );
-                  }).toList(),
-                ),
+      body: Column(
+        children: [
+          //Здесь фильтры
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+              child: DropdownButtonFormField<String>(
+              initialValue: selectedLevel,
+              decoration: const InputDecoration(
+                labelText: 'Уровень события',
+                border: OutlineInputBorder(),
               ),
+              items: [
+                const DropdownMenuItem(
+                  value: null,
+                  child: Text('Все уровни'),
+                ),
+                ...['INFO','WARNING','ERROR'].map(
+                  (level)=> DropdownMenuItem(
+                    value: level,
+                    child: Text(level),
+                  ),
+                ),
+              ], 
+              onChanged: (value) {
+                selectedLevel = value;
+                filterLogs();
+              },
+            ),
           ),
+
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: DropdownButtonFormField<String>(
+              initialValue: selectedCategory,
+              decoration: const InputDecoration(
+                labelText: 'Категория события',
+                border: OutlineInputBorder(),
+              ),
+              items:[
+                const DropdownMenuItem<String>(
+                  value: null,
+                  child: Text('Все категории'),
+                ),
+                ...['SYSTEM', 'WORKER', 'IMPORT', 'EXPORT'].map(
+                  (category) => DropdownMenuItem(
+                    value: category,
+                    child: Text(category),
+                  ),
+                ),
+              ], 
+              onChanged: (value) {
+                selectedCategory = value;
+                filterLogs();
+              },
+            ),
+          ),
+
+          isLoading ? const Center(child:CircularProgressIndicator()) : logs.isEmpty
+            ? const Center(child: Text('Журнал пуст'))
+            : SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SingleChildScrollView(
+                  child: DataTable(
+                    sortColumnIndex: sortColumnIndex,
+                    sortAscending: sortAscending,
+                    columns: [
+                      DataColumn(
+                        label: const Text('Дата и время'),
+                        onSort: sortLogs,
+                      ),
+                      DataColumn(
+                        label: const Text('Уровень'),
+                        onSort: sortLogs,
+                      ),
+                      DataColumn(
+                        label: const Text('Категория'),
+                        onSort: sortLogs,
+                      ),
+                      DataColumn(
+                        label: const Text('Сообщение'),
+                        onSort: sortLogs,
+                      ),
+                    ], 
+                    rows: logs.map((log) {
+                      return DataRow(
+                        cells: [
+                          DataCell(Text(log.date.toString())),
+                          DataCell(Text(log.level)),
+                          DataCell(Text(log.category)),
+                          DataCell(Text(log.message)),
+                        ],
+                      );
+                    }).toList(),
+                  ),
+                ),
+            ),
+        ],
+      ),
     );
   }
 }

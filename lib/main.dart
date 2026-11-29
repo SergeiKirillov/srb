@@ -8,7 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
-//import 'package:srb/services/log_service.dart';
+import 'package:srb/services/log_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sqflite_common_ffi/sqflite_common_ffi.dart';
 
@@ -521,11 +521,13 @@ class _HomePageState extends State<HomePage> {
     super.initState();
 
       
-    /* LogService().log(
+    LogService().log(
       level: 'INFO',
       category: 'SYSTEM',
-      message: 'Тестовая запись журнала',
-    ).then((_) async {
+      message: 'Запуск программы',
+    );
+    /*
+    .then((_) async {
       //final logs = await LogService().getLogs();
       //debugPrint('Количество записей в журнале: ${logs.length}');
     }); */
