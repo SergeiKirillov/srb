@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'models/log_entry.dart';
 import 'services/log_service.dart';
+import 'log_details_dialog.dart';
 
 //Экран журнала событий
 class LogPage extends StatefulWidget{
@@ -184,6 +185,14 @@ class _LogPageState extends State<LogPage> {
                     ], 
                     rows: logs.map((log) {
                       return DataRow(
+                        onSelectChanged: (selected){
+                          if (selected == true){
+                            showDialog(
+                              context: context, 
+                              builder: (context) => LogDetailsDialog(log: log),
+                            );
+                          }
+                        },
                         cells: [
                           DataCell(Text(log.date.toString())),
                           DataCell(Text(log.level)),
