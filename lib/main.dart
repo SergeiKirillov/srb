@@ -12,7 +12,6 @@ import 'package:srb/services/log_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sqflite_common_ffi/sqflite_common_ffi.dart';
 
-
 // Файлы проекта
 import 'all_workers_page.dart';
 import 'vcf_import_service.dart';
@@ -21,16 +20,14 @@ import 'workers_page.dart';
 import 'worker_storage.dart';
 import 'worker_form_page.dart';
 import 'log_page.dart';
-
-
-
+import 'services/log_cleanup_service.dart';
 
 const widgetChannel = MethodChannel('com.example.srb/widget');
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  
-  if (Platform.isLinux){
+
+  if (Platform.isLinux) {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   }
@@ -260,7 +257,7 @@ class _HomePageState extends State<HomePage> {
           ),
         ); 
         */
-        
+
         for (final contact in contacts) {
           if (!mounted) return;
 
@@ -277,29 +274,29 @@ class _HomePageState extends State<HomePage> {
                     (item) => item.id == worker.id,
                   );
 
-                  if(index == -1){
+                  if (index == -1) {
                     updatedWorkers.add(worker);
                   } else {
-                    updatedWorkers[index] = worker;      
+                    updatedWorkers[index] = worker;
                   }
 
                   await saveWorkers(updatedWorkers);
 
-                  if(!mounted) return;
+                  if (!mounted) return;
 
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Работник <<${worker.name}>> успешно сохранен'),
+                      content: Text(
+                        'Работник <<${worker.name}>> успешно сохранен',
+                      ),
                       duration: const Duration(seconds: 2),
                     ),
                   );
-                  
                 },
               ),
             ),
           );
-        } 
-        
+        }
 
         /*
           MaterialPageRoute(
@@ -515,29 +512,24 @@ class _HomePageState extends State<HomePage> {
   //   debugPrint('SYSTEM: ${systemLogs.length}');
   // }
 
-
   @override
   void initState() {
     super.initState();
 
-      
     LogService().log(
       level: 'INFO',
       category: 'SYSTEM',
       message: 'Запуск программы',
     );
+
+    LogCleanupService().runAutomaticCleanup();
     /*
     .then((_) async {
       //final logs = await LogService().getLogs();
       //debugPrint('Количество записей в журнале: ${logs.length}');
     }); */
-    
 
     //testLogFilter();
-
-    
-
-
 
     widgetChannel.setMethodCallHandler((call) async {
       if (call.method == 'openBrigade') {
@@ -644,8 +636,8 @@ class _HomePageState extends State<HomePage> {
                   break;
                 case 'logs':
                   Navigator.push(
-                    context, 
-                    MaterialPageRoute(builder: (context) => const LogPage(),),
+                    context,
+                    MaterialPageRoute(builder: (context) => const LogPage()),
                   );
                   break;
                 case 'about':
@@ -683,11 +675,11 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
               const PopupMenuItem(
-                value:'logs',
+                value: 'logs',
                 child: ListTile(
                   leading: Icon(Icons.history),
-                  title: Text('Журнал событий')
-                )
+                  title: Text('Журнал событий'),
+                ),
               ),
               const PopupMenuItem(
                 value: 'about',

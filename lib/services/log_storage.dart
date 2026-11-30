@@ -83,5 +83,18 @@ class LogStorage {
 
     return result.map((map)=>LogEntry.fromMap(map)).toList();
   }
+
+  //Удаляет события старше указанной даты
+  Future<int> deleteLogsBefore(DateTime date) async {
+    final db = await database;
+
+    return await db.delete(
+      'log_entries',
+      where: 'date < ?',
+      whereArgs:[date.toIso8601String()],
+    );
+  }
+
+
 }
 

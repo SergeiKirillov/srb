@@ -45,6 +45,7 @@ dependencies:
   path: ^1.9.1
   share_plus: ^13.3.1
   sqflite_common_ffi: ^2.4.7
+  shared_preferences: ^2.5.6
 
 
 
