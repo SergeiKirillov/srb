@@ -106,7 +106,43 @@ rus - Сменный справочник
 - Фильтрация и сортировка.
 - Вертикальная и горизонтальная прокрутка.
 
+### Версия программы 
+#### Подготовлено автоматическое формирование версии и даты и его запись в файл
+
+##### Сборка и установка по F5
+
+##### Проверка Android сборки Debug 
+`./tools/build.sh build linux --debug`
+##### Запуск Android сборки Debug 
+`./build/linux/x64/debug/bundle/srb`
+
+##### Проверка Android сборки Profile 
+`./tools/build.sh build linux --profile`
+##### Запуск Android сборки Profile 
+`ls -lh build/linux/x64/profile/bundle/`
+
+##### Проверка Android сборки Release 
+`./tools/build.sh build linux --release`
+##### Запуск Android сборки Release 
+`ls -lh build/linux/x64/release/bundle/srb`
+`./build/linux/x64/release/bundle/srb`
+
+##### сборку APK в Release:
+`./tools/build.sh build apk --release`
+##### Проверка APK
+`cat lib/build_info.dart`
+`ls -lh build/app/outputs/flutter-apk/app-release.apk`
+##### Установка Android Release
+Подключи телефон к ПК через USB.
+`adb devices`
+`adb install -r build/app/outputs/flutter-apk/app-release.apk`
+Параметр -r устанавливает новую версию поверх существующей.
+
 ### Автоматическая корректировка импортных данных с телефонной книги перед сохранением
+
+### Проверка сохранение данных при добавлении. экспорте и редактировании
+
+
 
 
 

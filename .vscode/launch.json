@@ -4,25 +4,29 @@
         {
             "name": "Flutter: Run",
             "request": "launch",
-            "type": "dart"
+            "type": "dart",
+            "preLaunchTask": "Update Build Info"
         },
         {
             "name": "Flutter: Debug",
             "request": "launch",
             "type": "dart",
-            "flutterMode": "debug"
+            "flutterMode": "debug",
+            "preLaunchTask": "Update Build Info"
         },
         {
             "name": "Flutter: Profile",
             "request": "launch",
             "type": "dart",
-            "flutterMode": "profile"
+            "flutterMode": "profile",
+            "preLaunchTask": "Update Build Info"
         },
         {
             "name": "Flutter: Release",
             "request": "launch",
             "type": "dart",
-            "flutterMode": "release"
+            "flutterMode": "release",
+            "preLaunchTask": "Update Build Info"
         }
     ]
 }
