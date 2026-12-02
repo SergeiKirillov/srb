@@ -21,6 +21,7 @@ import 'worker_storage.dart';
 import 'worker_form_page.dart';
 import 'log_page.dart';
 import 'services/log_cleanup_service.dart';
+import 'about_page.dart';
 
 const widgetChannel = MethodChannel('com.example.srb/widget');
 
@@ -642,6 +643,10 @@ class _HomePageState extends State<HomePage> {
                   break;
                 case 'about':
                   //Информация о программе
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const AboutPage()),
+                  );
                   break;
               }
             },
