@@ -74,12 +74,15 @@ class VcfImportService {
       }
     }
 
-    debugPrint(brigade.toString());
-    debugPrint(grafic7.toString());
+    //debugPrint(brigade.toString());
+    //debugPrint(grafic7.toString());
 
     //if (structuredName == null) {return {'numberBrigade': 0, 'numberGrafic7': 0};}
 
-    return {'numberBrigade': brigade, 'numberGrafic7': grafic7};
+    return {
+      'numberBrigade': brigade == 0 ? 5 : brigade,
+      'numberGrafic7': grafic7,
+    };
   }
 
   String readName(VCard card) {
