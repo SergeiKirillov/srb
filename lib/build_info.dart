@@ -2,5 +2,5 @@
 
 class BuildInfo {
   static const String date = '04.12.2026';
-  static const String time = '19:55';
+  static const String time = '20:55';
 }
