@@ -111,6 +111,37 @@ rus - Сменный справочник
 - Создаются объекты VcfContactData.
 - _applyVcfContact() переносит данные в поля формы.
 
+### (05.12.2026) Преобразование 6 значного номера в мобильный номер
+```
+ String _formatWorkPhone(String phone) {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+
+    if (digits.length != 6) return phone;
+
+    return '${digits.substring(0, 2)}-'
+        '${digits.substring(2, 4)}-'
+        '${digits.substring(4, 6)}';
+  }
+
+  //TODO Преобразование из рабочего 6 значного в мобильный
+  String _formatWorkPhoneToMobil(String phone) {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+
+    if (digits.length != 6) return phone;
+
+    //96-03-27
+    //+7771956 0327
+
+    return '+7771956-'
+        '${digits.substring(2, 4)}-'
+        '${digits.substring(4, 6)}';
+  }
+```
+
+
+
+
+
 ## Создание логирования программы в файле SQLlite (выполнено - 26.11.2026)
 
 | Поле | Назначение |
