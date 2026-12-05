@@ -168,6 +168,30 @@ class _WorkerFormPageState extends State<WorkerFormPage> {
   List<VcfContactData> _vcfContacts = [];
   int _vcfCurrentIndex = 0;
 
+  String _formatWorkPhone(String phone) {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+
+    if (digits.length != 6) return phone;
+
+    return '${digits.substring(0, 2)}-'
+        '${digits.substring(2, 4)}-'
+        '${digits.substring(4, 6)}';
+  }
+
+  //TODO Преобразование из рабочего 6 значного в мобильный
+  String _formatWorkPhoneToMobil(String phone) {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+
+    if (digits.length != 6) return phone;
+
+    //96-03-27
+    //+7771956 0327
+
+    return '+7771956-'
+        '${digits.substring(2, 4)}-'
+        '${digits.substring(4, 6)}';
+  }
+
   Future<void> _importVcf() async {
     final file = await FilePicker.pickFile(
       type: FileType.custom,
@@ -220,9 +244,13 @@ class _WorkerFormPageState extends State<WorkerFormPage> {
     _phoneMobilePersonal1Controller.text = contact.phoneMobilePersonal1;
     _phoneMobilePersonal2Controller.text = contact.phoneMobilePersonal2;
 
-    _phoneWork1Controller.text = contact.phoneWork1;
-    _phoneWork2Controller.text = contact.phoneWork2;
-    _phoneWork3Controller.text = contact.phoneWork3;
+    // _phoneWork1Controller.text = contact.phoneWork1;
+    // _phoneWork2Controller.text = contact.phoneWork2;
+    // _phoneWork3Controller.text = contact.phoneWork3;
+
+    _phoneWork1Controller.text = _formatWorkPhone(contact.phoneWork1);
+    _phoneWork2Controller.text = _formatWorkPhone(contact.phoneWork2);
+    _phoneWork3Controller.text = _formatWorkPhone(contact.phoneWork3);
 
     final postalCode = contact.postalCode;
 
@@ -286,9 +314,15 @@ class _WorkerFormPageState extends State<WorkerFormPage> {
       _phoneMobilePersonal1Controller.text = initialData.phoneMobilePersonal1;
       _phoneMobilePersonal2Controller.text = initialData.phoneMobilePersonal2;
 
-      _phoneWork1Controller.text = initialData.phoneWork1;
-      _phoneWork2Controller.text = initialData.phoneWork2;
-      _phoneWork3Controller.text = initialData.phoneWork3;
+      // _phoneWork1Controller.text = initialData.phoneWork1;
+      // _phoneWork2Controller.text = initialData.phoneWork2;
+      // _phoneWork3Controller.text = initialData.phoneWork3;
+
+      _phoneWork1Controller.text = _formatWorkPhone(initialData.phoneWork1);
+      _phoneWork2Controller.text = initialData.phoneWork2.isNotEmpty
+          ? _formatWorkPhone(initialData.phoneWork2)
+          : _formatWorkPhoneToMobil(initialData.phoneWork1);
+      _phoneWork3Controller.text = _formatWorkPhone(initialData.phoneWork3);
 
       _phoneShopController.text = initialData.phoneShop;
     }
@@ -616,7 +650,7 @@ class _WorkerFormPageState extends State<WorkerFormPage> {
                   border: OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.phone,
-                //inputFormatters: [WorkPhoneFormatter()],
+                inputFormatters: [WorkPhoneFormatter()],
                 validator: _validateWorkPhone,
               ),
               const SizedBox(height: 12),
