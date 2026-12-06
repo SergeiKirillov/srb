@@ -165,7 +165,142 @@ rus - Сменный справочник
 - Фильтрация и сортировка.
 - Вертикальная и горизонтальная прокрутка.
 
-### Версия программы 
+## Версия программы 
+Формат: MAJOR.MINOR.PATCH+BUILD
+
+Изменение основной логики	MAJOR + 1
+Добавление новой функции	MINOR + 1
+Исправление ошибки	      PATCH + 1
+Повторная сборка	        Только дата и время
+
+| Событие | Версия |
+| --- | --- |
+| Первый выпуск |	1.0.0+20261201.2019 |
+| Добавлен журнал событий	| 1.1.0+20261202.1030 |
+| Исправлена ошибка импорта	| 1.1.1+20261203.1540 |
+| Изменена логика расчёта смен	| 2.0.0+20261205.1200 |
+
+1. Реализовать получение информации о версии через package_info_plus.
+    - Установка пакета
+      ```
+      flutter pub add package_info_plus
+      grep -n "package_info_plus" pubspec.yaml pubspec.lock
+      flutter analyze
+      ```
+    - 
+
+2. Создать механизм автоматического формирования даты и времени сборки.
+    - используем отдельный файл build_info.dart. Он будет содержать дату и время сборки, которые автоматически создаются при запуске Flutter-команд.
+    - Скрипт
+    ```
+      - Скрипт получает текущую дату и время.
+      - Скрипт обновляет lib/build_info.dart.
+      - Flutter собирает приложение.
+      - Приложение показывает дату из build_info.dart.
+    ```
+    Для автоматического обновления даты используем preLaunchTask в .vscode/launch.json. Он запускает скрипт перед сборкой приложения.
+
+    - tools/update_build_info.sh
+      ```
+          #!/bin/bash
+          set -e
+          
+          BUILD_DATE=$(date '+%d.%m.%Y')
+          BUILD_TIME=$(date '+%H:%M')
+          
+          cat > lib/build_info.dart <<EOF
+          // Автоматически созданный файл. Не редактировать вручную.
+          
+          class BuildInfo {
+            static const String date = '$BUILD_DATE';
+            static const String time = '$BUILD_TIME';
+          }
+          EOF
+
+          echo "Build date: $BUILD_DATE"
+          echo "Build time: $BUILD_TIME"
+      ```
+      chmod +x tools/update_build_info.sh - разрешение на запуск файла
+
+      Проверка 
+      `cat lib/build_info.dart`
+      ```
+        class BuildInfo {
+        static const String date = '01.12.2026';
+        static const String time = '21:04';
+        }
+      ```
+      
+      - .vscode/tasks.json - Эта задача будет запускать скрипт перед стартом приложения через F5
+      ```
+        {
+            "version": "2.0.0",
+            "tasks": [
+                {
+                    "label": "Update Build Info",
+                    "type": "shell",
+                    "command": "./tools/update_build_info.sh",
+                    "group": "build",
+                    "problemMatcher": []
+                }
+            ]
+        }
+      ```
+      - Изменение launch.json
+        Добавь "preLaunchTask": "Update Build Info" в каждую конфигурацию.
+      
+
+      - Создание build.sh
+
+      ```
+
+        #!/bin/bash
+        set -e
+        
+        cd "$(dirname "$0")/.."
+        
+        # Обновляем информацию о сборке.
+        ./tools/update_build_info.sh
+        
+        # Запускаем Flutter с переданными параметрами.
+        flutter "$@"
+      ```
+      `chmod +x tools/build.sh` -  Разрешение выполнения
+
+      - Проверка сборки Debug
+        `./tools/build.sh build linux --debug`
+        `./build/linux/x64/debug/bundle/srb`
+      - Проверка Profile и Release
+        `./tools/build.sh build linux --profile`
+
+        `./tools/build.sh build linux --release`
+        `./build/linux/x64/release/bundle/srb`
+      - Проверка APK в Release:
+        `./tools/build.sh build apk --release`
+        `cat lib/build_info.dart`
+        `ls -lh build/app/outputs/flutter-apk/app-release.apk`
+        `adb devices`
+        `adb install -r build/app/outputs/flutter-apk/app-release.apk`
+
+
+3. Создать окно About с отображением информации.
+
+- `lib/about_page.dart` - страница для отображения информации
+- `main.dart` 
+  ```
+    case 'about':
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AboutPage(),
+      ),
+    );
+    break;
+
+  ```
+
+
+
 #### Подготовлено автоматическое формирование версии и даты и его запись в файл
 
 ##### Сборка и установка по F5
