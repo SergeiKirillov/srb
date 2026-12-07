@@ -166,6 +166,8 @@ class _WorkerFormPageState extends State<WorkerFormPage> {
   int _grafic7 = 0;
   bool _working = true;
   List<VcfContactData> _vcfContacts = [];
+  List<VcfPhoneData> _vcfPhones = [];
+
   int _vcfCurrentIndex = 0;
 
   String _formatWorkPhone(String phone) {
@@ -173,24 +175,24 @@ class _WorkerFormPageState extends State<WorkerFormPage> {
 
     if (digits.length != 6) return phone;
 
-    return '${digits.substring(0, 2)}-'
-        '${digits.substring(2, 4)}-'
+    return '${digits.substring(0, 2)} '
+        '${digits.substring(2, 4)} '
         '${digits.substring(4, 6)}';
   }
 
   //TODO Преобразование из рабочего 6 значного в мобильный
-  String _formatWorkPhoneToMobil(String phone) {
-    final digits = phone.replaceAll(RegExp(r'\D'), '');
+  // String _formatWorkPhoneToMobil(String phone) {
+  //   final digits = phone.replaceAll(RegExp(r'\D'), '');
 
-    if (digits.length != 6) return phone;
+  //   if (digits.length != 6) return phone;
 
-    //96-03-27
-    //+7771956 0327
+  //   //96-03-27
+  //   //+7771956 0327
 
-    return '+7771956-'
-        '${digits.substring(2, 4)}-'
-        '${digits.substring(4, 6)}';
-  }
+  //   return '+7771956 '
+  //       '${digits.substring(2, 4)} '
+  //       '${digits.substring(4, 6)}';
+  // }
 
   Future<void> _importVcf() async {
     final file = await FilePicker.pickFile(
@@ -230,7 +232,62 @@ class _WorkerFormPageState extends State<WorkerFormPage> {
     }
   }
 
+  void _assignVcfPhones() {
+    _phoneMobileWorkController.clear();
+    _phoneMobilePersonal1Controller.clear();
+    _phoneMobilePersonal2Controller.clear();
+    _phoneWork1Controller.clear();
+    _phoneWork2Controller.clear();
+    _phoneWork3Controller.clear();
+    _phoneShopController.clear();
+
+    final workPhones = <String>[];
+
+    //final assigned = <String>{};
+
+    for (final phone in _vcfPhones) {
+      final number = phone.number;
+      final digits = number.replaceAll(RegExp(r'\D'), '');
+      final types = phone.types;
+
+      if (digits.length > 8) {
+        if (types.contains('work')) {
+          if (_phoneMobileWorkController.text.isEmpty) {
+            _phoneMobileWorkController.text = number;
+          }
+        } else if (types.contains('home')) {
+          if (_phoneMobilePersonal1Controller.text.isEmpty) {
+            _phoneMobilePersonal1Controller.text = number;
+          }
+        } else if (types.contains('cell')) {
+          if (_phoneMobilePersonal2Controller.text.isEmpty) {
+            _phoneMobilePersonal2Controller.text = number;
+          }
+        }
+      } else if (digits.length <= 3) {
+        if (_phoneShopController.text.isEmpty) {
+          _phoneShopController.text = number;
+        }
+      } else if (digits.length <= 9) {
+        workPhones.add(number);
+      }
+    }
+
+    if (workPhones.isNotEmpty) {
+      _phoneWork1Controller.text = _formatWorkPhone(workPhones[0]);
+    }
+    if (workPhones.length > 1) {
+      _phoneWork2Controller.text = _formatWorkPhone(workPhones[1]);
+    }
+    if (workPhones.length > 2) {
+      _phoneWork3Controller.text = _formatWorkPhone(workPhones[2]);
+    }
+  }
+
   void _applyVcfContact(VcfContactData contact) {
+    _vcfPhones = List<VcfPhoneData>.from(contact.phones);
+    _assignVcfPhones();
+
     _nameController.text = contact.name;
     _shopController.text = contact.shop;
     _positionController.text = contact.position;
@@ -238,19 +295,6 @@ class _WorkerFormPageState extends State<WorkerFormPage> {
 
     _houseController.clear();
     _apartmentController.clear();
-    _phoneShopController.clear();
-
-    _phoneMobileWorkController.text = contact.phoneMobileWork;
-    _phoneMobilePersonal1Controller.text = contact.phoneMobilePersonal1;
-    _phoneMobilePersonal2Controller.text = contact.phoneMobilePersonal2;
-
-    // _phoneWork1Controller.text = contact.phoneWork1;
-    // _phoneWork2Controller.text = contact.phoneWork2;
-    // _phoneWork3Controller.text = contact.phoneWork3;
-
-    _phoneWork1Controller.text = _formatWorkPhone(contact.phoneWork1);
-    _phoneWork2Controller.text = _formatWorkPhone(contact.phoneWork2);
-    _phoneWork3Controller.text = _formatWorkPhone(contact.phoneWork3);
 
     final postalCode = contact.postalCode;
 
@@ -310,21 +354,8 @@ class _WorkerFormPageState extends State<WorkerFormPage> {
 
       _birthday = initialData.birthday;
 
-      _phoneMobileWorkController.text = initialData.phoneMobileWork;
-      _phoneMobilePersonal1Controller.text = initialData.phoneMobilePersonal1;
-      _phoneMobilePersonal2Controller.text = initialData.phoneMobilePersonal2;
-
-      // _phoneWork1Controller.text = initialData.phoneWork1;
-      // _phoneWork2Controller.text = initialData.phoneWork2;
-      // _phoneWork3Controller.text = initialData.phoneWork3;
-
-      _phoneWork1Controller.text = _formatWorkPhone(initialData.phoneWork1);
-      _phoneWork2Controller.text = initialData.phoneWork2.isNotEmpty
-          ? _formatWorkPhone(initialData.phoneWork2)
-          : _formatWorkPhoneToMobil(initialData.phoneWork1);
-      _phoneWork3Controller.text = _formatWorkPhone(initialData.phoneWork3);
-
-      _phoneShopController.text = initialData.phoneShop;
+      _vcfPhones = List<VcfPhoneData>.from(initialData.phones);
+      _assignVcfPhones();
     }
   }
 
@@ -392,8 +423,12 @@ class _WorkerFormPageState extends State<WorkerFormPage> {
 
     final digits = phone.replaceAll(' ', '');
 
-    if (!RegExp(r'^96[0-9]{4}$').hasMatch(digits)) {
-      return 'Формат: 96 XX XX';
+    //96-03-27
+    //+7771956 0327
+
+    if ((!RegExp(r'^96[0-9]{4}$').hasMatch(digits)) &&
+        (!RegExp(r'^[+]7771956[0-9]{4}$').hasMatch(digits))) {
+      return 'Формат: 96 XX XX или +7771956 ХХ ХХ';
     }
 
     return null;

@@ -118,7 +118,11 @@ class _HomePageState extends State<HomePage> {
 
   bool isDuplicateContact(VcfContactData contact) {
     final contactName = normalizeName(contact.name);
-    final contactPhone = normalizePhone(contact.phoneMobilePersonal1);
+
+    final contactPhones = contact.phones
+        .map((phone) => normalizePhone(phone.number))
+        .where((phone) => phone.isNotEmpty)
+        .toSet();
 
     if (contactName.isEmpty) return false;
 
@@ -126,10 +130,21 @@ class _HomePageState extends State<HomePage> {
       if (normalizeName(worker.name) != contactName) {
         return false;
       }
-      if (contactPhone.isEmpty) {
+      if (contactPhones.isEmpty) {
         return true;
       }
-      return normalizePhone(worker.phoneMobilePersonal1) == contactPhone;
+
+      final workerPhones = [
+        worker.phoneMobileWork,
+        worker.phoneMobilePersonal1,
+        worker.phoneMobilePersonal2,
+        worker.phoneWork1,
+        worker.phoneWork2,
+        worker.phoneWork3,
+        worker.phoneShop,
+      ].map(normalizePhone).where((phone) => phone.isNotEmpty).toSet();
+
+      return contactPhones.intersection(workerPhones).isNotEmpty;
     });
   }
 

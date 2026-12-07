@@ -1,5 +1,11 @@
 import 'package:vcard_dart/vcard_dart.dart';
-import 'package:flutter/foundation.dart';
+
+class VcfPhoneData {
+  final String number;
+  final List<String> types;
+
+  const VcfPhoneData({required this.number, required this.types});
+}
 
 class VcfContactData {
   final String name;
@@ -12,15 +18,7 @@ class VcfContactData {
   final int brigade;
   final int grafic7;
 
-  final String phoneMobileWork;
-  final String phoneMobilePersonal1;
-  final String phoneMobilePersonal2;
-
-  final String phoneWork1;
-  final String phoneWork2;
-  final String phoneWork3;
-
-  final String phoneShop;
+  final List<VcfPhoneData> phones;
 
   const VcfContactData({
     required this.name,
@@ -31,13 +29,7 @@ class VcfContactData {
     required this.street,
     required this.brigade,
     required this.grafic7,
-    required this.phoneMobileWork,
-    required this.phoneMobilePersonal1,
-    required this.phoneMobilePersonal2,
-    required this.phoneWork1,
-    required this.phoneWork2,
-    required this.phoneWork3,
-    required this.phoneShop,
+    required this.phones,
   });
 }
 
@@ -165,8 +157,7 @@ class VcfImportService {
     return card.addresses.first.street.trim();
   }
 
-  Map<String, String> readPhonesFromLabels(String originalVcf) {
-    final phones = <String, String>{};
+  List<VcfPhoneData> readPhonesFromLabels(String originalVcf) {
     final lines = originalVcf
         .replaceAll('\r\n ', '')
         .replaceAll('\n ', '')
@@ -183,42 +174,34 @@ class VcfImportService {
       final key = line.substring(0, separator).toUpperCase();
       final value = line.substring(separator + 1).trim();
 
-      final phoneMatch = RegExp(
-        r'^(ITEM\d+)\.TEL(?:;[^:]*)?$',
-        caseSensitive: false,
-      ).firstMatch(key);
+      final phoneMatch = RegExp(r'^(ITEM\d+)\.TEL(?:;[^:]*)?$').firstMatch(key);
 
       if (phoneMatch != null) {
         numbers[phoneMatch.group(1)!] = value;
       }
 
-      final labelMatch = RegExp(
-        r'^(ITEM\d+)\.X-ABLABEL$',
-        caseSensitive: false,
-      ).firstMatch(key);
+      final labelMatch = RegExp(r'^(ITEM\d+)\.X-ABLABEL$').firstMatch(key);
 
       if (labelMatch != null) {
         labels[labelMatch.group(1)!] = value;
       }
     }
 
-    for (final entry in numbers.entries) {
+    return numbers.entries.map((entry) {
       final label = labels[entry.key]?.toLowerCase();
 
-      switch (label) {
-        case 'мобильный':
-          phones.putIfAbsent('phoneMobilePersonal2', () => entry.value);
-          break;
-        case 'рабочий':
-          phones.putIfAbsent('phoneMobileWork', () => entry.value);
-          break;
-      }
-    }
+      final types = switch (label) {
+        'мобильный' => ['cell'],
+        'домашний' => ['home'],
+        'рабочий' => ['work'],
+        _ => <String>[],
+      };
 
-    return phones;
+      return VcfPhoneData(number: entry.value, types: types);
+    }).toList();
   }
 
-  Map<String, String> readPhones(VCard card) {
+  Map<String, String> readPhones0(VCard card) {
     //final String phoneMobileWork;
     //final String phoneMobilePersonal1;
     //final String phoneMobilePersonal2;
@@ -248,6 +231,8 @@ class VcfImportService {
       // } else if (types.contains('cell')) {
       //   if (mobilePersonal2.isEmpty) {mobilePersonal2 = number;}
       // }
+
+      if (phone.isCell) {}
 
       if (number.length <= 3) {
         shopPhone = number;
@@ -302,11 +287,44 @@ class VcfImportService {
     };
   }
 
+  List<String> readPhones1(VCard card) {
+    final phones = <String>{};
+
+    for (final phone in card.telephones) {
+      final number = phone.number.trim();
+
+      if (number.isEmpty) continue;
+
+      phones.add(number);
+    }
+
+    return phones.toList();
+  }
+
+  List<VcfPhoneData> readPhones(VCard card) {
+    final phones = <String, Set<String>>{};
+
+    for (final phone in card.telephones) {
+      final number = phone.number.trim();
+
+      if (number.isEmpty) continue;
+
+      final types = phone.types.map((type) => type.toLowerCase()).toSet();
+
+      phones.putIfAbsent(number, () => <String>{}).addAll(types);
+    }
+
+    return phones.entries.map((entry) {
+      return VcfPhoneData(number: entry.key, types: entry.value.toList());
+    }).toList();
+  }
+
   String readBrigade(VCard card) {
     return card.organization?.name.trim() ?? '';
   }
 
-  VcfContactData readContact(VCard card) {
+  VcfContactData readContact(VCard card, String originalVcf) {
+    //final phones = readPhonesFromLabels(originalVcf);
     final phones = readPhones(card);
     final numberBr = readNumberBrigade(card);
 
@@ -321,6 +339,7 @@ class VcfImportService {
       brigade: numberBr['numberBrigade']!,
       grafic7: numberBr['numberGrafic7']!,
 
+      /*
       phoneMobileWork: phones['phoneMobileWork']!,
       phoneMobilePersonal1: phones['phoneMobilePersonal1']!,
       phoneMobilePersonal2: phones['phoneMobilePersonal2']!,
@@ -328,10 +347,19 @@ class VcfImportService {
       phoneWork2: phones['phoneWork2']!,
       phoneWork3: phones['phoneWork3']!,
       phoneShop: phones['phoneShop']!,
+      */
+      phones: phones,
     );
   }
 
   List<VcfContactData> readContacts(String content) {
-    return parse(content).map((card) => readContact(card)).toList();
+    final blocks = RegExp(
+      r'BEGIN:VCARD[\s\S]*?END:VCARD',
+      caseSensitive: false,
+    ).allMatches(content).map((match) => match.group(0)!).toList();
+
+    return blocks.expand((block) {
+      return parse(block).map((card) => readContact(card, block));
+    }).toList();
   }
 }
