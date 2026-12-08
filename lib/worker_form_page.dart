@@ -311,6 +311,62 @@ class _WorkerFormPageState extends State<WorkerFormPage> {
     });
   }
 
+  //Выбор телефона из списка
+  Future<void> _selectVcfPhone(TextEditingController controller) async {
+    final controllers = [
+      _phoneMobileWorkController,
+      _phoneMobilePersonal1Controller,
+      _phoneMobilePersonal2Controller,
+      _phoneWork1Controller,
+      _phoneWork2Controller,
+      _phoneWork3Controller,
+      _phoneShopController,
+    ];
+
+    final assignedNumbers = controllers
+        .map((item) => item.text.replaceAll(RegExp(r'\D'), ''))
+        .where((number) => number.isNotEmpty)
+        .toSet();
+
+    final availablePhones = _vcfPhones.where((phone) {
+      final number = phone.number.replaceAll(RegExp(r'\D'), "");
+      return number.isNotEmpty && !assignedNumbers.contains(number);
+    }).toList();
+
+    if (availablePhones.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Свободных номеров нет')));
+      return;
+    }
+
+    final selectedPhone = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Выбор номера'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView(
+              shrinkWrap: true,
+              children: availablePhones.map((phone) {
+                return ListTile(
+                  title: Text(phone.number),
+                  subtitle: Text(phone.types.join(', ')),
+                  onTap: () {
+                    Navigator.pop(dialogContext, phone.number);
+                  },
+                );
+              }).toList(),
+            ),
+          ),
+        );
+      },
+    );
+    if (selectedPhone != null && mounted) {
+      controller.text = selectedPhone;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -645,66 +701,98 @@ class _WorkerFormPageState extends State<WorkerFormPage> {
 
               TextFormField(
                 controller: _phoneMobileWorkController,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Рабочий мобильный номер',
                   border: OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    onPressed: () =>
+                        _selectVcfPhone(_phoneMobileWorkController),
+                    icon: const Icon(Icons.contact_phone),
+                  ),
                 ),
+
                 keyboardType: TextInputType.phone,
                 //inputFormatters: [MobilePhoneFormatter()],
                 validator: _validateMobilePhone,
               ),
               const SizedBox(height: 12),
+
               TextFormField(
                 controller: _phoneMobilePersonal1Controller,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Личный мобильный номер №1',
                   border: OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    onPressed: () =>
+                        _selectVcfPhone(_phoneMobilePersonal1Controller),
+                    icon: const Icon(Icons.contact_phone),
+                  ),
                 ),
                 keyboardType: TextInputType.phone,
                 //inputFormatters: [MobilePhoneFormatter()],
                 validator: _validateMobilePhone,
               ),
               const SizedBox(height: 12),
+
               TextFormField(
                 controller: _phoneMobilePersonal2Controller,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Личный мобильный номер №2',
                   border: OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    onPressed: () =>
+                        _selectVcfPhone(_phoneMobilePersonal2Controller),
+                    icon: const Icon(Icons.contact_phone),
+                  ),
                 ),
                 keyboardType: TextInputType.phone,
                 //inputFormatters: [MobilePhoneFormatter()],
                 validator: _validateMobilePhone,
               ),
-
-              //-------------------------------------------------------
               const SizedBox(height: 12),
+              //-------------------------------------------------------
+
               TextFormField(
                 controller: _phoneWork1Controller,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Рабочий телефон № 1',
                   border: OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    onPressed: () => _selectVcfPhone(_phoneWork1Controller),
+                    icon: const Icon(Icons.contact_phone),
+                  ),
                 ),
                 keyboardType: TextInputType.phone,
                 inputFormatters: [WorkPhoneFormatter()],
                 validator: _validateWorkPhone,
               ),
               const SizedBox(height: 12),
+
               TextFormField(
                 controller: _phoneWork2Controller,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Рабочий телефон № 2',
                   border: OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    onPressed: () => _selectVcfPhone(_phoneWork2Controller),
+                    icon: const Icon(Icons.contact_phone),
+                  ),
                 ),
                 keyboardType: TextInputType.phone,
                 //inputFormatters: [WorkPhoneFormatter()],
                 validator: _validateWorkPhone,
               ),
               const SizedBox(height: 12),
+
               TextFormField(
                 controller: _phoneWork3Controller,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Рабочий телефон № 3',
                   border: OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    onPressed: () => _selectVcfPhone(_phoneWork3Controller),
+                    icon: const Icon(Icons.contact_phone),
+                  ),
                 ),
                 keyboardType: TextInputType.phone,
                 //inputFormatters: [WorkPhoneFormatter()],
@@ -715,9 +803,13 @@ class _WorkerFormPageState extends State<WorkerFormPage> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _phoneShopController,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Диспетческий телефон',
                   border: OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    onPressed: () => _selectVcfPhone(_phoneShopController),
+                    icon: const Icon(Icons.contact_phone),
+                  ),
                 ),
                 keyboardType: TextInputType.phone,
                 validator: _validateShopPhone,
