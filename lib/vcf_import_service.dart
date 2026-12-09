@@ -312,6 +312,14 @@ class VcfImportService {
       final types = phone.types.map((type) => type.toLowerCase()).toSet();
 
       phones.putIfAbsent(number, () => <String>{}).addAll(types);
+
+      if (number.length > 3 && number.length < 9) {
+        final numberWork2 = number
+            .replaceAll('-', '')
+            .replaceFirst('96', '+7771956');
+        phones.putIfAbsent(numberWork2, () => <String>{}).addAll(types);
+      }
+      ;
     }
 
     return phones.entries.map((entry) {
