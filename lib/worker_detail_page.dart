@@ -226,6 +226,7 @@ class WorkerDetailPage extends StatelessWidget {
             WorkerPhoneTile(
               title: 'Рабочий телефон 2',
               phone: worker.phoneWork2,
+              mobile: true,
               cityPostalCode: worker.cityPostalCode,
             ),
 

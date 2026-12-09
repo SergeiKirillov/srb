@@ -317,7 +317,8 @@ class VcfImportService {
         final numberWork2 = number
             .replaceAll('-', '')
             .replaceFirst('96', '+7771956');
-        phones.putIfAbsent(numberWork2, () => <String>{}).addAll(types);
+        //phones.putIfAbsent(numberWork2, () => <String>{}).addAll(types);
+        phones.putIfAbsent(numberWork2, () => <String>{}).add('cell');
       }
       ;
     }
