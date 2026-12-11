@@ -22,6 +22,9 @@ import 'worker_form_page.dart';
 import 'log_page.dart';
 import 'services/log_cleanup_service.dart';
 import 'about_page.dart';
+import 'contact_export_service.dart';
+import 'contact_permission_service.dart';
+import 'city_storage.dart';
 
 const widgetChannel = MethodChannel('com.example.srb/widget');
 
@@ -363,6 +366,49 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Future<void> exportContacts() async {
+    final logService = LogService();
+    try {
+      final granted = await ContactPermissionService.request();
+
+      if (!granted) {
+        throw Exception('Нет разрешения на работу с контактами.');
+      }
+      final cities = await CityStorage().loadCities();
+
+      final exported = await ContactExportService.exportWorkers(
+        workers,
+        cities,
+      );
+
+      await logService.log(
+        level: 'INFO',
+        category: 'EXPORT',
+        message: 'Экспорт контактов выполнен',
+        details: 'Создано  контактов: $exported',
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Создано контактов: $exported')));
+    } catch (e) {
+      await logService.log(
+        level: 'ERROR',
+        category: 'EXPORT',
+        message: 'Ошибка экспорта контактов',
+        details: e.toString(),
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Ошибка экспорта контактов: $e')));
+    }
+  }
+
   Future<void> saveWorkers(List<Worker> updatedWorkers) async {
     await storage.saveWorkers(updatedWorkers);
 
@@ -650,6 +696,9 @@ class _HomePageState extends State<HomePage> {
                   //Здесь экспорт работников.
                   exportWorkers();
                   break;
+                case 'exportContacts':
+                  exportContacts();
+                  break;
                 case 'logs':
                   Navigator.push(
                     context,
@@ -692,6 +741,12 @@ class _HomePageState extends State<HomePage> {
                 child: ListTile(
                   leading: Icon(Icons.save_alt),
                   title: Text('Эксорт работников'),
+                ),
+              ),
+              const PopupMenuItem(
+                child: ListTile(
+                  leading: Icon(Icons.contacts),
+                  title: Text('Экспорт контактов'),
                 ),
               ),
               const PopupMenuItem(

@@ -149,4 +149,21 @@ class ContactExportService {
 
     await FlutterContacts.update(contact.copyWith(name: updateName));
   }
+
+  static Future<int> exportWorkers( List<Worker> workers, List<City> cities) async {
+    var exported =0;
+    
+    for (final worker in workers){
+      final oldContact = await findContact(worker.name);
+
+      if(oldContact != null){
+        await renameOldContact(oldContact);
+      }
+
+      await createContact(worker, cities);
+      exported++;
+    }
+
+    return exported;
+  }
 }
