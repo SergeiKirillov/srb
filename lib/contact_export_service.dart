@@ -1,6 +1,8 @@
+//import 'package:flutter/widgets.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 
 import 'cl_worker.dart';
+import 'cl_city.dart';
 
 class ContactExportService {
   static Name parseName(String fullName) {
@@ -19,7 +21,10 @@ class ContactExportService {
       filter: ContactFilter.name(fullName),
     );
 
-    final normalizedName = fullName.trim().toLowerCase();
+    final normalizedName = fullName
+        .trim()
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .toLowerCase();
 
     for (final contact in contacts) {
       final contactName = (contact.displayName ?? '')
@@ -55,5 +60,93 @@ class ContactExportService {
     addPhone(worker.phoneShop, PhoneLabel.work);
 
     return phones;
+  }
+
+  static Address _buildAddress(Worker worker, City? city) {
+    final streetParts = <String>[
+      if (worker.street.trim().isNotEmpty) worker.street.trim(),
+      if (worker.house.trim().isNotEmpty) 'дом ${worker.house.trim()}',
+      if (worker.apartment.trim().isNotEmpty) 'кв. ${worker.apartment.trim()}',
+    ];
+
+    return Address(
+      city: city?.name ?? '',
+      postalCode: worker.cityPostalCode,
+      street: streetParts.join(', '),
+    );
+  }
+
+  static List<Organization> _buildOrganizations(Worker worker) {
+    if (worker.shop.trim().isEmpty && worker.position.trim().isEmpty) {
+      return [];
+    }
+
+    return [
+      Organization(name: worker.shop.trim(), jobTitle: worker.position.trim()),
+    ];
+  }
+
+  static List<Event> _buildEvents(Worker worker) {
+    return [
+      Event(
+        year: worker.birthday.year,
+        month: worker.birthday.month,
+        day: worker.birthday.day,
+        label: Label(EventLabel.birthday),
+      ),
+    ];
+  }
+
+  static List<Note> _buildNotes(Worker worker) {
+    final lines = <String>['Бригада: ${worker.brigade}'];
+
+    if (worker.grafic7 > 0) {
+      lines.add('График: ${worker.grafic7}');
+    }
+
+    return [Note(note: lines.join('\n'))];
+  }
+
+  static Contact _buildContact(Worker worker, List<City> cities) {
+    final city = cities
+        .where((item) => item.postalCode == worker.cityPostalCode)
+        .firstOrNull;
+
+    final streetParts = <String>[
+      if (worker.street.trim().isNotEmpty) worker.street.trim(),
+      if (worker.house.trim().isNotEmpty) 'дом ${worker.house.trim()}',
+      if (worker.apartment.trim().isNotEmpty) 'кв. ${worker.apartment.trim()}',
+    ];
+
+    final hasAddress =
+        city != null ||
+        worker.cityPostalCode.trim().isNotEmpty ||
+        streetParts.isNotEmpty;
+
+    return Contact(
+      name: parseName(worker.name),
+      phones: _buildPhones(worker),
+      addresses: hasAddress ? [_buildAddress(worker, city)] : [],
+      organizations: _buildOrganizations(worker),
+      events: _buildEvents(worker),
+      notes: _buildNotes(worker),
+    );
+  }
+
+  static Future<String> createContact(Worker worker, List<City> cities) async {
+    final contact = _buildContact(worker, cities);
+    return await FlutterContacts.create(contact);
+  }
+
+  static Future<void> renameOldContact(Contact contact) async {
+    final oldName = contact.name;
+
+    if (oldName == null) {
+      return;
+    }
+
+    final updateName = oldName.copyWith(last: '-${oldName.last ?? ''}');
+
+    await FlutterContacts.update(contact.copyWith(name: updateName));
   }
 }
