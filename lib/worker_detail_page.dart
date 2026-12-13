@@ -1,11 +1,19 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:srb/city_storage.dart';
+import 'package:srb/contact_export_service.dart';
+import 'package:url_launcher/url_launcher.dart';
+//import 'package:cross_file/cross_file.dart';
+import 'package:share_plus/share_plus.dart';
+//import 'package:vcard_dart/vcard_dart.dart';
 
 import 'cl_worker.dart';
-
-import 'package:url_launcher/url_launcher.dart';
-
 import 'worker_form_page.dart';
+import 'services/log_service.dart';
 
 enum WorkerDetailAction { updated, deleted, cancelled }
 
@@ -45,12 +53,111 @@ class WorkerDetailPage extends StatelessWidget {
     return null;
   }
 
+  Future<void> _openContactInPhonebook(BuildContext context) async {
+    final logService = LogService();
+    try {
+      final cities = await CityStorage().loadCities();
+      final vCard = ContactExportService.buildVCard(worker, cities);
+
+      final directory = await getTemporaryDirectory();
+      final file = File('${directory.path}/contact.vcf');
+
+      await file.writeAsString(vCard, encoding: utf8);
+
+      await logService.log(
+        level: 'INFO',
+        category: 'EXPORT',
+        message: 'Подготовлен контакт для импорта',
+        details: 'Работник: ${worker.name}; файл: ${file.path}',
+      );
+
+      await OpenFilex.open(file.path, type: 'text/vcard');
+    } catch (e) {
+      await logService.log(
+        level: 'ERROR',
+        category: 'EXPORT',
+        message: 'Ошибка передачи контакта',
+        details: 'Работник: ${worker.name}; ${e.toString()}',
+      );
+
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Ошибка передачи контакта: $e')));
+    }
+  }
+
+  Future<void> _shareContact(BuildContext context) async {
+    final logService = LogService();
+
+    try {
+      final cities = await CityStorage().loadCities();
+      final vCard = ContactExportService.buildVCard(worker, cities);
+
+      final file = XFile.fromData(
+        utf8.encode(vCard),
+        mimeType: 'text/vcard',
+        name: 'contact.vcf',
+      );
+
+      await SharePlus.instance.share(
+        ShareParams(files: [file], subject: 'Контакт ${worker.name}'),
+      );
+
+      await logService.log(
+        level: 'INFO',
+        category: 'EXPORT',
+        message: 'Передача контакта через меню Android',
+        details: 'Работник: ${worker.name}',
+      );
+    } catch (e) {
+      await logService.log(
+        level: 'ERROR',
+        category: 'EXPORT',
+        message: 'Ошибка передачи контакта',
+        details: 'Работник: ${worker.name}; ${e.toString()}',
+      );
+
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Ошибка передачи контакта: $e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Карточка работника'),
         actions: [
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              if (value == 'share') {
+                _shareContact(context);
+              } else if (value == 'phonebook') {
+                _openContactInPhonebook(context);
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'share',
+                child: ListTile(
+                  leading: Icon(Icons.share),
+                  title: Text('Поделиться контактом'),
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'phonebook',
+                child: ListTile(
+                  leading: Icon(Icons.contacts),
+                  title: Text('Передача в телефонную книгу'),
+                ),
+              ),
+            ],
+          ),
           IconButton(
             tooltip: 'Редактировать',
             icon: const Icon(Icons.edit),

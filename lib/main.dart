@@ -22,9 +22,10 @@ import 'worker_form_page.dart';
 import 'log_page.dart';
 import 'services/log_cleanup_service.dart';
 import 'about_page.dart';
-import 'contact_export_service.dart';
-import 'contact_permission_service.dart';
-import 'city_storage.dart';
+
+//import 'contact_export_service.dart';
+//import 'contact_permission_service.dart';
+//import 'city_storage.dart';
 
 const widgetChannel = MethodChannel('com.example.srb/widget');
 
@@ -336,6 +337,7 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  /*
   Future<void> exportWorkers() async {
     try {
       final jsonText = jsonEncode(
@@ -364,8 +366,10 @@ class _HomePageState extends State<HomePage> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Ошибка Экспорта: $e')));
     }
-  }
+  } 
+  */
 
+  /* 
   Future<void> exportContacts() async {
     final logService = LogService();
     try {
@@ -407,7 +411,8 @@ class _HomePageState extends State<HomePage> {
         context,
       ).showSnackBar(SnackBar(content: Text('Ошибка экспорта контактов: $e')));
     }
-  }
+  } 
+  */
 
   Future<void> saveWorkers(List<Worker> updatedWorkers) async {
     await storage.saveWorkers(updatedWorkers);
@@ -692,13 +697,15 @@ class _HomePageState extends State<HomePage> {
                   //VCF
                   importVcf();
                   break;
+                /* 
                 case 'export':
                   //Здесь экспорт работников.
                   exportWorkers();
                   break;
                 case 'exportContacts':
                   exportContacts();
-                  break;
+                  break; 
+                */
                 case 'logs':
                   Navigator.push(
                     context,
@@ -743,12 +750,12 @@ class _HomePageState extends State<HomePage> {
                   title: Text('Эксорт работников'),
                 ),
               ),
-              const PopupMenuItem(
+              /* const PopupMenuItem(
                 child: ListTile(
                   leading: Icon(Icons.contacts),
                   title: Text('Экспорт контактов'),
                 ),
-              ),
+              ), */
               const PopupMenuItem(
                 value: 'logs',
                 child: ListTile(

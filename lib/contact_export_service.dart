@@ -15,6 +15,7 @@ class ContactExportService {
     );
   }
 
+  /* 
   static Future<Contact?> findContact(String fullName) async {
     final contacts = await FlutterContacts.getAll(
       properties: ContactProperties.all,
@@ -38,7 +39,7 @@ class ContactExportService {
 
     return null;
   }
-
+ */
   static List<Phone> _buildPhones(Worker worker) {
     final phones = <Phone>[];
 
@@ -138,6 +139,7 @@ class ContactExportService {
     return await FlutterContacts.create(contact);
   }
 
+  /*   
   static Future<void> renameOldContact(Contact contact) async {
     final oldName = contact.name;
 
@@ -149,7 +151,7 @@ class ContactExportService {
 
     await FlutterContacts.update(contact.copyWith(name: updateName));
   }
-
+ 
   static Future<int> exportWorkers( List<Worker> workers, List<City> cities) async {
     var exported =0;
     
@@ -165,5 +167,20 @@ class ContactExportService {
     }
 
     return exported;
+  }
+  
+  */
+
+  static String buildVCard(Worker worker, List<City> cities) {
+    final contact = _buildContact(worker, cities);
+
+    final markedContact = contact.copyWith(
+      name: parseName('${worker.name} [SRB]'),
+    );
+
+    return FlutterContacts.vCard.export(
+      markedContact,
+      version: VCardVersion.v3,
+    );
   }
 }
